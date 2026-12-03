@@ -48,6 +48,7 @@ services:
       - REDIS_HOST=localhost
       - CELERY_BROKER_URL=redis://localhost:6379/0
       - DISPATCHARR_LOG_LEVEL=info
+      - TZ=America/Chicago
     networks:
       - tv-network
     depends_on:
