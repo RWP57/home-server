@@ -51,8 +51,6 @@ services:
       - "--chromium-allow-list=file:///tmp/.*"
 
   tika:
-   # image: docker.io/apache/tika:latest
-   # image: ghcr.io/paperless-ngx/tika:3.0.0-full
     image: docker.io/apache/tika:3.3.1.0-full
     restart: unless-stopped
 
