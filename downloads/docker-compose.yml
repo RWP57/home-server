@@ -14,7 +14,7 @@ services:
       start_period: 10s
     volumes:
       - /home/robbo/docker/sabnzbd/config:/config
-  #    - /mnt/media/movies/downloads:/downloads
+
       - /mnt/media:/data
     ports:
       - "8080:8080"
