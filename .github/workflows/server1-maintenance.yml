@@ -28,6 +28,7 @@ jobs:
       - name: Run Network & SSH Diagnostics
         if: ${{ github.event.inputs.action == 'diagnose' }}
         run: |
+          echo "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl, /sbin/reboot, /usr/sbin/ufw" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
           echo "=== IP Addresses ==="
           ip -brief addr
           echo "=== SSH Service Status ==="
