@@ -26,14 +26,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fix Docker Permissions (Temporary)
-        env:
-          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
-        run: |
-          echo "Fixing permissions for robbo..."
-          echo "$SUDO_PASS" | sudo -S usermod -aG docker robbo
-          echo "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
-
       - name: Deploy Changed Stacks
         run: |
           CHANGED_STACKS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} | cut -d '/' -f1 | sort -u)
@@ -55,10 +47,3 @@ jobs:
             fi
           done
 
-      - name: Restart Runner Service (Temporary)
-        if: always()
-        env:
-          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
-        run: |
-          echo "Restarting runner so future jobs inherit the docker group..."
-          echo "$SUDO_PASS" | sudo -S systemctl restart actions.runner.*
