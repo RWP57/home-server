@@ -12,10 +12,9 @@ on:
       - 'media/**'
       - 'downloads/**'
       - 'tuner/**'
-      - 'utilities/**' 
+      - 'utilities/**'
       - 'tailscale/**'
       - 'nextcloud/**'
-      - '.github/workflows/**' # Temporarily included so pushing this workflow change triggers a run
 
 jobs:
   deploy:
@@ -40,10 +39,9 @@ jobs:
               echo "--------------------------------------------------------"
               
               cd "${{ github.workspace }}/$stack"
-              # Uses 'sg docker -c' so this current session immediately uses the new docker group
-              sg docker -c "docker compose pull && docker compose up -d --remove-orphans"
+              docker compose pull
+              docker compose up -d --remove-orphans
             else
               echo "⏩ Skipping '$stack' (Not a directory or no docker-compose file found)"
             fi
           done
-
