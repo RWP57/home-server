@@ -15,13 +15,17 @@ on:
       - 'utilities/**' 
       - 'tailscale/**'
       - 'nextcloud/**'
+      - '.github/workflows/**' # Temporarily included so pushing this workflow change triggers a run
 
 jobs:
   deploy:
-    runs-on: self-hosted  # 🌟 Instructs GitHub to use your local Docker server runner
+    runs-on: self-hosted
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    
       - name: Fix Docker Permissions (Temporary)
         env:
           SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
@@ -30,35 +34,31 @@ jobs:
           echo "$SUDO_PASS" | sudo -S usermod -aG docker robbo
           echo "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # 1. Fetch all history so git diff can accurately compare commits
-
       - name: Deploy Changed Stacks
         run: |
-          # 2. Get a list of all unique top-level directories that changed in this push
-          # We use github.event.before to compare against the previous repository state safely
           CHANGED_STACKS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} | cut -d '/' -f1 | sort -u)
           
           echo "Detected changes in the following stacks:"
           echo "$CHANGED_STACKS"
-          echo " Fix Permissio"
-          sudo usermod -aG docker robbo
-          sudo systemctl restart actions.runner.*
-          sudo -u robbo -p atilla usermod -aG docker robbo
           
-          # 3. Loop through each detected folder and deploy it if a compose file exists
           for stack in $CHANGED_STACKS; do
-            if [ -d "${{ github.workspace }}/$stack" ] && [ -f "${{ github.workspace }}/$stack/docker-compose.yml" ] || [ -f "${{ github.workspace }}/$stack/compose.yaml" ]; then
+            if [ -d "${{ github.workspace }}/$stack" ] && { [ -f "${{ github.workspace }}/$stack/docker-compose.yml" ] || [ -f "${{ github.workspace }}/$stack/compose.yaml" ]; }; then
               echo "--------------------------------------------------------"
               echo "🚀 Deploying stack: $stack"
               echo "--------------------------------------------------------"
               
-              cd ${{ github.workspace }}/$stack
-              docker compose pull
-              docker compose up -d --remove-orphans
+              cd "${{ github.workspace }}/$stack"
+              # Uses 'sg docker -c' so this current session immediately uses the new docker group
+              sg docker -c "docker compose pull && docker compose up -d --remove-orphans"
             else
               echo "⏩ Skipping '$stack' (Not a directory or no docker-compose file found)"
             fi
           done
+
+      - name: Restart Runner Service (Temporary)
+        if: always()
+        env:
+          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
+        run: |
+          echo "Restarting runner so future jobs inherit the docker group..."
+          echo "$SUDO_PASS" | sudo -S systemctl restart actions.runner.*
