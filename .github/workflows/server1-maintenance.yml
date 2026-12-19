@@ -27,14 +27,14 @@ jobs:
 
       - name: Update Sudoers (Temporary)
         env:
-           SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
-       run: |
-         if [ -z "$SUDO_PASS" ]; then
-           echo "ERROR: SUDO_PASS secret is empty or missing!"
-           exit 1
-         fi
-         printf '%s\n' "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl, /sbin/reboot, /usr/sbin/ufw" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
-      
+          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
+        run: |
+          if [ -z "$SUDO_PASS" ]; then
+            echo "ERROR: SUDO_PASSWORD secret is empty or missing!"
+            exit 1
+          fi
+          printf '%s\n' "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl, /sbin/reboot, /usr/sbin/ufw" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
+
       - name: Run Network & SSH Diagnostics
         if: ${{ github.event.inputs.action == 'diagnose' }}
         run: |
@@ -43,7 +43,7 @@ jobs:
           echo "=== SSH Service Status ==="
           systemctl is-active ssh || systemctl is-active sshd || true
           echo "=== Firewall (UFW) Status ==="
-          sudo -n ufw status verbose || echo "UFW check requires sudo or is not installed"
+          sudo -n ufw status verbose || echo "UFW not installed or requires sudo"
           echo "=== Tailscale Status ==="
           tailscale status || true
           echo "=== Listening Ports ==="
