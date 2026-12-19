@@ -1,0 +1,67 @@
+name: Server Maintenance
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to perform'
+        required: true
+        default: 'diagnose'
+        type: choice
+        options:
+          - diagnose
+          - update-all-stacks
+          - reboot-server
+      stack:
+        description: 'Specific stack to update (leave as "all" for all stacks)'
+        required: false
+        default: 'all'
+        type: string
+
+jobs:
+  maintenance:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Network & SSH Diagnostics
+        if: ${{ github.event.inputs.action == 'diagnose' }}
+        run: |
+          echo "=== IP Addresses ==="
+          ip -brief addr
+          echo "=== SSH Service Status ==="
+          systemctl is-active ssh || systemctl is-active sshd || true
+          echo "=== Firewall (UFW) Status ==="
+          sudo -n ufw status verbose || echo "UFW check requires sudo or is not installed"
+          echo "=== Tailscale Status ==="
+          tailscale status || true
+          echo "=== Listening Ports ==="
+          ss -tulpn | grep -E ':(22|80|443|8096|2283|8000)\b' || ss -tulpn
+
+      - name: Update Docker Compose Images
+        if: ${{ github.event.inputs.action == 'update-all-stacks' }}
+        run: |
+          ALL_STACKS="immich paperless ollama jellyfin media downloads tuner utilities tailscale nextcloud"
+          TARGETS="${{ github.event.inputs.stack }}"
+          if [ "$TARGETS" = "all" ]; then
+            TARGETS="$ALL_STACKS"
+          fi
+
+          for stack in $TARGETS; do
+            if [ -d "${{ github.workspace }}/$stack" ] && { [ -f "${{ github.workspace }}/$stack/docker-compose.yml" ] || [ -f "${{ github.workspace }}/$stack/compose.yaml" ]; }; then
+              echo "--------------------------------------------------------"
+              echo "🔄 Updating stack: $stack"
+              echo "--------------------------------------------------------"
+              cd "${{ github.workspace }}/$stack"
+              docker compose pull
+              docker compose up -d --remove-orphans
+            fi
+          done
+          docker image prune -f
+
+      - name: Reboot Server
+        if: ${{ github.event.inputs.action == 'reboot-server' }}
+        run: |
+          echo "Scheduling server reboot in 5 seconds so GitHub Actions can report completion..."
+          nohup bash -c "sleep 5 && sudo /sbin/reboot" >/dev/null 2>&1 &
