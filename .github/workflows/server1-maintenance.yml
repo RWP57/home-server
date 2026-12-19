@@ -25,6 +25,63 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Fix Docker Subnet Conflict & Permissions
+        if: ${{ github.event.inputs.action == 'fix-docker-network' }}
+        env:
+          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
+        run: |
+          if [ -z "$SUDO_PASS" ]; then
+            echo "ERROR: SUDO_PASSWORD secret is empty or missing!"
+            exit 1
+          fi
+
+          echo "1. Ensuring robbo is in the docker group..."
+          printf '%s\n' "$SUDO_PASS" | sudo -S usermod -aG docker robbo
+
+          echo "2. Updating /etc/docker/daemon.json to restrict subnets to 172.17.0.0/12..."
+          printf '%s\n' "$SUDO_PASS" | sudo -S bash -c 'cat <<EOF > /etc/docker/daemon.json
+          {
+            "default-address-pools": [
+              { "base": "172.17.0.0/12", "size": 24 }
+            ]
+          }
+          EOF'
+
+          echo "3. Finding any stack currently using a 192.168.x.x network..."
+          NET_IDS=$(sudo docker network ls -q)
+          CONFLICT_NETS=""
+          if [ -n "$NET_IDS" ]; then
+            CONFLICT_NETS=$(sudo docker network inspect $NET_IDS --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | awk '$2 ~ /^192\.168\./ {print $1}')
+          fi
+          echo "Conflicting networks: $CONFLICT_NETS"
+
+          echo "4. Restarting Docker daemon..."
+          printf '%s\n' "$SUDO_PASS" | sudo -S systemctl restart docker
+          sleep 5
+
+          echo "5. Recreating networks for affected stacks..."
+          ALL_STACKS="immich paperless ollama jellyfin media downloads tuner utilities tailscale nextcloud"
+          for stack in $ALL_STACKS; do
+            if [ -d "${{ github.workspace }}/$stack" ] && { [ -f "${{ github.workspace }}/$stack/docker-compose.yml" ] || [ -f "${{ github.workspace }}/$stack/compose.yaml" ]; }; then
+              cd "${{ github.workspace }}/$stack"
+              for net in $CONFLICT_NETS; do
+                if [[ "$net" == "${stack}_"* ]]; then
+                  echo "Recreating stack '$stack' to move off $net..."
+                  sudo docker compose down
+                  sudo docker network rm "$net" 2>/dev/null || true
+                  sudo docker compose up -d
+                fi
+              done
+            fi
+          done
+
+          echo "6. Pruning unused networks and checking bridges..."
+          sudo docker network prune -f
+          ip -brief addr | grep -E 'enp2s0|br-|docker0'
+
+          echo "7. Scheduling runner service restart so future jobs have docker permissions..."
+          nohup bash -c "sleep 5 && sudo -n systemctl restart actions.runner.*" >/dev/null 2>&1 &
+
       - name: Update Docker Compose Images
         if: ${{ github.event.inputs.action == 'update-all-stacks' }}
         run: |
