@@ -40,8 +40,6 @@ services:
       - TZ=America/Chicago
     volumes:
       - /home/robbo/docker/sonarr/config:/config
- #     - /mnt/media/tv:/tv
-   #   - /mnt/media/movies/downloads:/downloads
       - /mnt/media:/data
     ports:
       - "8989:8989"
