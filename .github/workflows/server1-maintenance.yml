@@ -12,6 +12,7 @@ on:
           - update-all-stacks
           - reboot-server
           - diagnose
+          - fix-docker-network
       stack:
         description: 'Specific stack to update (leave as "all" for all stacks)'
         required: false
