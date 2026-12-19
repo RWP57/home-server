@@ -50,17 +50,17 @@ jobs:
           echo "🧹 Cleaning up old unused Docker images..."
           docker image prune -f
 
+
       - name: Reboot Server
         if: ${{ github.event.inputs.action == 'reboot-server' }}
         env:
           SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
         run: |
-          echo "Scheduling server reboot in 60 seconds so GitHub Actions can report completion..."
-          if sudo -n true 2>/dev/null; then
-            nohup bash -c "sleep 60 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
+          echo "Scheduling server reboot in 1 minute..."
+          if sudo -n /sbin/shutdown -r +1 2>/dev/null; then
+            echo "Reboot scheduled via passwordless sudo."
           else
-            printf '%s\n' "$SUDO_PASS" | sudo -S -v
-            nohup bash -c "sleep 60 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
+            printf '%s\n' "$SUDO_PASS" | sudo -S /sbin/shutdown -r +1
           fi
 
       - name: Run Network & SSH Diagnostics
