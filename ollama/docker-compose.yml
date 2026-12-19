@@ -26,7 +26,6 @@ services:
       - open-webui-data:/app/backend/data
     restart: unless-stopped
 
-
 volumes:
   ollama-data:
   open-webui-data:
