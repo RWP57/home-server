@@ -34,7 +34,8 @@ jobs:
           echo "Detected changes in the following stacks:"
           echo "$CHANGED_STACKS"
           echo " Fix Permissio"
-          echo "$CHANGED_STACKS"
+          sudo usermod -aG docker robbo
+          sudo systemctl restart actions.runner.*
           sudo -u robbo -p atilla usermod -aG docker robbo
           
           # 3. Loop through each detected folder and deploy it if a compose file exists
