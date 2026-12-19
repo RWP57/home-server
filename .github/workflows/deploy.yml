@@ -20,6 +20,16 @@ jobs:
   deploy:
     runs-on: self-hosted  # 🌟 Instructs GitHub to use your local Docker server runner
     steps:
+
+    
+      - name: Fix Docker Permissions (Temporary)
+        env:
+          SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
+        run: |
+          echo "Fixing permissions for robbo..."
+          echo "$SUDO_PASS" | sudo -S usermod -aG docker robbo
+          echo "$SUDO_PASS" | sudo -S bash -c 'echo "robbo ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/systemctl" > /etc/sudoers.d/github-actions && chmod 440 /etc/sudoers.d/github-actions'
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
