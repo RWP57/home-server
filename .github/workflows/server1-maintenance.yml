@@ -55,12 +55,12 @@ jobs:
         env:
           SUDO_PASS: ${{ secrets.SUDO_PASSWORD }}
         run: |
-          echo "Scheduling server reboot in 5 seconds so GitHub Actions can report completion..."
+          echo "Scheduling server reboot in 60 seconds so GitHub Actions can report completion..."
           if sudo -n true 2>/dev/null; then
-            nohup bash -c "sleep 5 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
+            nohup bash -c "sleep 60 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
           else
             printf '%s\n' "$SUDO_PASS" | sudo -S -v
-            nohup bash -c "sleep 5 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
+            nohup bash -c "sleep 60 && sudo -n /sbin/reboot" >/dev/null 2>&1 &
           fi
 
       - name: Run Network & SSH Diagnostics
