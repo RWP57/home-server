@@ -33,7 +33,9 @@ jobs:
           
           echo "Detected changes in the following stacks:"
           echo "$CHANGED_STACKS"
-          sudo -u robbo -p atilla chmod 777 /var/run/docker.sock
+         # sudo -u robbo -p atilla chmod 777 /var/run/docker.sock
+          sudo -u robbo -p atilla usermod -aG docker robbo
+
           
           # 3. Loop through each detected folder and deploy it if a compose file exists
           for stack in $CHANGED_STACKS; do
