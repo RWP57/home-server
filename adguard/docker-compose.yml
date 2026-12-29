@@ -1,0 +1,23 @@
+services:
+  adguardhome:
+    image: adguard/adguardhome
+    container_name: adguardhome
+    restart: unless-stopped
+
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "67:67/udp"        # DHCP (optional)
+      - "80:80/tcp"        # Web UI
+      - "443:443/tcp"      # HTTPS
+      - "443:443/udp"
+      - "3000:3000/tcp"    # Initial setup UI
+      - "853:853/tcp"      # DNS-over-TLS
+      - "853:853/udp"      # DNS-over-QUIC
+      - "784:784/udp"      # DNS-over-QUIC (alt)
+      - "5443:5443/tcp"    # DNSCrypt
+      - "5443:5443/udp"
+
+    volumes:
+      - ./workdir:/opt/adguardhome/work
+      - ./confdir:/opt/adguardhome/conf
