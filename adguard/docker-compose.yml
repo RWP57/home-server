@@ -11,7 +11,7 @@ services:
       - "80:80/tcp"        # Web UI
       - "443:443/tcp"      # HTTPS
       - "443:443/udp"
-      - "3000:3000/tcp"    # Initial setup UI
+      - "3001:3000/tcp"    # Initial setup UI
       - "853:853/tcp"      # DNS-over-TLS
       - "853:853/udp"      # DNS-over-QUIC
       - "784:784/udp"      # DNS-over-QUIC (alt)
