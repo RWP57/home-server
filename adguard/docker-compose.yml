@@ -2,7 +2,9 @@ services:
   adguardhome:
     image: adguard/adguardhome
     container_name: adguardhome
-    restart: unless-stopped
+    restart: no
+    profiles:
+      - db_disabled
 
     ports:
       - "53:53/tcp"
