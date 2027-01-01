@@ -43,7 +43,7 @@ services:
       PAPERLESS_NEVER_CHOWN_DIRS: "true"
 
   gotenberg:
-    image: docker.io/gotenberg/gotenberg:8.7
+    image: docker.io/gotenberg/gotenberg:8.40
     restart: unless-stopped
     command:
       - "gotenberg"
