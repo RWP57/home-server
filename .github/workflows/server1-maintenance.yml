@@ -24,7 +24,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Fix Docker Subnet Conflict & Permissions
         if: ${{ github.event.inputs.action == 'fix-docker-network' }}
